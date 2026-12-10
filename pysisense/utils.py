@@ -9,9 +9,7 @@ from datetime import datetime
 from typing import Any, Literal
 from urllib.parse import quote
 
-import pandas as pd
 import yaml
-from pandas import json_normalize
 
 # Key names (case-insensitive) whose values are replaced by redact_secrets().
 _SENSITIVE_KEYS = {
@@ -198,12 +196,14 @@ def convert_to_dataframe(data, logger=None):
         DataFrame: A pandas DataFrame with the data flattened as much as possible,
                    or None if conversion fails.
     """
+    import pandas as pd
+
     try:
         if isinstance(data, dict):
-            df = json_normalize(data)
+            df = pd.json_normalize(data)
         elif isinstance(data, list):
             if all(isinstance(item, dict) for item in data):
-                df = json_normalize(data) if any(any(isinstance(value, dict) for value in item.values()) for item in data) else pd.DataFrame(data)
+                df = pd.json_normalize(data) if any(any(isinstance(value, dict) for value in item.values()) for item in data) else pd.DataFrame(data)
             elif all(not isinstance(item, dict) for item in data):
                 df = pd.DataFrame(data, columns=["Column_A"])
             else:
