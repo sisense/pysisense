@@ -31,6 +31,9 @@ All notable changes to `pysisense` are documented here. The format follows
 
 ### Changed
 
+- The `dev` extra and dependency group install `pre-commit` only on Python 3.11 and later. On
+  Python 3.10 its dependency chain needs a `filelock` release that has known issues fixed only in
+  versions requiring 3.11. The package itself still supports Python 3.10.
 - **`Dashboard.get_all_dashboards` reads the admin listing page by page** (`limit`/`skip`, 50 per
   page) until a page comes back short, so large instances are returned in full instead of only
   what one request returned. A dashboard returned by an earlier page is not repeated. A failure on
