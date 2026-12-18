@@ -310,7 +310,7 @@ class DashboardChecksMixin:
                     jtd_count += 1
 
         # dashboardIds: [{ id: "..." }, ...]
-        dashboard_ids_list_pattern = r"dashboardIds\s*:\s*\[\s*(\{[^\}]*\}\s*,?\s*)+\]"
+        dashboard_ids_list_pattern = r"dashboardIds\s*:\s*\[\s*(?:\{[^{}]*\}[\s,]*)+\]"
         if re.search(dashboard_ids_list_pattern, block, re.DOTALL):
             id_matches = re.findall(r'id\s*:\s*"\w{24}"', block)
             for match in id_matches:
