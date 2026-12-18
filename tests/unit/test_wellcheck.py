@@ -1453,3 +1453,16 @@ def test_run_full_wellcheck_aggregates_results_and_invokes_subchecks() -> None:
             "used": False,
         }
     ]
+
+
+def test_count_non_pivot_jtds_reads_dashboard_ids_list() -> None:
+    a, b = "a" * 24, "b" * 24
+    block = f'dashboardIds: [{{ id: "{a}" }},\n  {{ id: "{b}" }}\n]'
+    ids: set[str] = set()
+    assert WellCheck._count_non_pivot_jtds(block, 0, ids) == 2
+    assert ids == {a, b}
+
+
+def test_count_non_pivot_jtds_handles_unclosed_dashboard_ids_list() -> None:
+    block = "dashboardIds:[{{}}" + " {{}}" * 50_000
+    assert WellCheck._count_non_pivot_jtds(block, 0, set()) == 0

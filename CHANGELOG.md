@@ -122,6 +122,19 @@ All notable changes to `pysisense` are documented here. The format follows
 - Return values gained keys: every `MergeTool` result now carries `meta`, plus `error` when a run
   cannot start. **Consumers matching exact key sets must widen.** No keys were removed.
 
+## [2.3.4] — 2026-12-18
+
+### Fixed
+
+- **The jump-to-dashboard count in `WellCheck` no longer risks slow regex backtracking.** The
+  pattern that detects a `dashboardIds: [ ... ]` list in a widget script is rewritten so each
+  character can match only one way. It matches the same well-formed lists as before.
+
+### Changed
+
+- Development dependencies updated in `uv.lock`: filelock, virtualenv, python-discovery, gitpython
+  and certifi. They are not runtime dependencies of the package.
+
 ## [2.3.3] — 2026-10-02
 
 ### Fixed
