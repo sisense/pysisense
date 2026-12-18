@@ -50,8 +50,7 @@ class TestSisenseClientInit:
 
     def test_domain_with_port_strips_port(self):
         client = SisenseClient(domain="myserver.com:8080", token="tok", is_ssl=True)
-        assert "myserver.com" in client.base_url
-        assert "8080" not in client.base_url
+        assert client.base_url == "https://myserver.com"
 
     def test_missing_domain_raises_value_error(self):
         with pytest.raises(ValueError, match="domain"):
