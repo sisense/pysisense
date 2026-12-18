@@ -6,7 +6,11 @@ All notable changes to `pysisense` are documented here. The format follows
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- The `dev` extra and dependency group install `pre-commit` only on Python 3.11 and later. On
+  Python 3.10 its dependency chain needs a `filelock` release that has known issues fixed only in
+  versions requiring 3.11. The package itself still supports Python 3.10.
 
 ## [2.3.4] — 2026-12-18
 
