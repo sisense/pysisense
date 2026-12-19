@@ -6,6 +6,10 @@ All notable changes to `pysisense` are documented here. The format follows
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [2.4.0] — 2026-12-19
+
 ### Added
 
 - **`Migration` migrates custom-code notebooks, folders, Blox actions, data security, saved

@@ -6,7 +6,7 @@ Sisense *environments* — a different thing entirely.)
 
 ---
 
-## Unreleased: the `*_v2` migration methods
+## From 2.3 to 2.4: the `*_v2` migration methods
 
 `Migration` gains `*_v2` versions of its group, user, data model, and dashboard methods. The old
 methods still work exactly as before and emit a `DeprecationWarning`. Every `MergeTool` method is
