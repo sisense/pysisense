@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pysisense"
-version = "2.3.4"
+version = "2.4.0"
 description = "A Python SDK for interacting with Sisense API"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Sisense Ltd." }]
 maintainers = [
-  { name = "Himanshu Negi", email = "himanshu.negi@sisense.com" },
   { name = "Jeremy Friedel", email = "jeremy.friedel@sisense.com" },
+  { name = "Micael Santana", email = "micael.santana@sisense.com" },
 ]
 keywords = ["Sisense", "API", "SDK", "analytics", "BI"]
 dependencies = [

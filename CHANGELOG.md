@@ -6,11 +6,128 @@ All notable changes to `pysisense` are documented here. The format follows
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [2.4.0] — 2026-12-19
+
+### Added
+
+- **`Migration` migrates custom-code notebooks, folders, Blox actions, data security, saved
+  formulas, and saved filters.** `migrate_notebooks`, `migrate_all_notebooks`, `migrate_folders`, `migrate_all_folders`, `migrate_blox_actions`, `migrate_all_blox_actions`, `migrate_datasecurity`, `migrate_all_datasecurity`, `migrate_saved_formulas`, `migrate_all_saved_formulas`, `migrate_saved_filters`, `migrate_all_saved_filters`: the methods
+  that used to exist only on `MergeTool`, with the same parameters and results.
+- **`Migration` gains `*_v2` methods for groups, users, data models, and dashboards:**
+  `migrate_groups_v2`, `migrate_all_groups_v2`, `migrate_users_v2`, `migrate_all_users_v2`, `migrate_dashboards_v2`, `migrate_all_dashboards_v2`, `migrate_datamodels_v2`, `migrate_all_datamodels_v2`. They check the target before
+  writing (`action="skip"` by default), handle each item on its own, and return the standard
+  migration result (`ok`, `status`, `succeeded`, `skipped`, `failed`, the counts, and `error` when
+  the run could not start). They also carry the options only the old methods had:
+  `republish`, `migrate_share`, and `change_ownership` on dashboards, `new_title` on data models.
+  Each result also carries a `meta` dict with the counters the old methods reported (for example
+  `eligible_count`, `skipped_super_count`, `missing_role_mappings_count`, export/import/share
+  counters) and `warnings` for problems that did not fail an item.
+- **`SisenseScript.to_dict()`** returns `title`, `url`, `type` (`None` for dashboard scripts) and
+  the raw `script`, unchanged, for the objects `get_dashboard_script` and `get_widget_script` return.
+- **`Dashboard.find_scripts`** finds every dashboard script and widget script, one row per script
+  (`dashboard_id`, `dashboard_title`, `level`, widget id/title/type, `line_count`, optionally the
+  `script`), across the visible dashboards, every dashboard (`listing="admin"`), or named ones.
+  Dashboards are exported 20 per request; one that cannot be read is listed in `errors`.
+- **`Dashboard.import_dashboards_bulk`** takes an optional `republish` flag, which adds
+  `republish=true` to the import request. The default leaves the request unchanged.
+
 ### Changed
 
 - The `dev` extra and dependency group install `pre-commit` only on Python 3.11 and later. On
   Python 3.10 its dependency chain needs a `filelock` release that has known issues fixed only in
   versions requiring 3.11. The package itself still supports Python 3.10.
+- **`Dashboard.get_all_dashboards` reads the admin listing page by page** (`limit`/`skip`, 50 per
+  page) until a page comes back short, so large instances are returned in full instead of only
+  what one request returned. A dashboard returned by an earlier page is not repeated. A failure on
+  any page returns the error dict, never a partial list. The method sends `limit` and `skip` query
+  parameters it did not send before; its signature and return shape are unchanged.
+
+### Fixed
+
+- **`Dashboard.add_dashboard_script` and `add_widget_script` accept JavaScript that starts with
+  `{`.** Any string starting with `{` used to be parsed as JSON, so a script opening with a block
+  was refused as "must be a valid JSON string". Now a string that parses as a JSON object is sent
+  as-is and any other string is wrapped as `{"script": ...}`. Only a string that starts like
+  `{"script": ...` but is not valid JSON is still refused.
+- **Names and titles sent in a URL are now URL-encoded.** A name containing `#`, `&`, `+` or `?`
+  broke the request: `#` cut off the rest of the URL, and the others split or changed the query.
+  Affected: `Dashboard.get_dashboard_by_name` (and the title lookup behind every method that
+  accepts a dashboard title), `DataModel.get_datamodel`, `DataModel.get_connection`,
+  `DataModel.import_datamodel_schema` (`newTitle` on `action="duplicate"`, which
+  `Migration.migrate_datamodels_v2` uses), `AccessManagement.create_schedule_build`, and
+  `DataModel.get_data` (the model name in the path and the SQL in `query`).
+- **Data model titles, table and column names in URL paths are URL-encoded too.** A `#`, `?`, `/`
+  or `%` in a title broke these requests: data security reads and writes (`get_datasecurity*`,
+  `update_datasecurity`, `set_live_datasecurity_add_many`, and `delete_datasecurity`, which also
+  encodes the table and column), `get_datamodel_permissions_extract`,
+  `update_datamodel_permissions_extract`, `Queries.elasticube_run_jaql_query`,
+  `Queries.elasticubes_run_jaql_csv`, the SQL translation in
+  `DataModel.analyze_perspective_requirements`, `WellCheck.check_datamodel_rls_datatypes`, and the
+  title-or-id lookups in `resolve_datamodel_reference` and the dashboard datasource checks.
+  Deprecated methods keep their old behaviour.
+- **`DataModel.get_data` reports SQL errors instead of returning an empty list.** Sisense answers a
+  query that does not compile, or names an unknown table or data model, with HTTP 200 and an error
+  body, which `get_data` read as "no rows". It now returns
+  `{"ok": False, "error": "SQL query on DataModel '<name>' failed: <reason>"}`. The many-to-many
+  check in `WellCheck` reads both error bodies the endpoint sends; one of them used to come out as
+  "unrecognized error body".
+
+- **`Blox.get_blox_actions` returns the plain error dict on failure**, not a one-item list
+  (`[{"ok": False, ...}]`). `save_blox_action` and `delete_blox_action` now carry the Sisense reason
+  and `status_code` in their errors, and no longer fail when a successful answer is not JSON.
+- **`Migration.migrate_blox_actions` stops when it cannot list the target's actions.** It used to
+  continue as if the target had none, so existing actions were not seen as conflicts.
+- **`Dashboard.find_widgets_by_type` no longer returns `[]` when it could not search.** A failed
+  dashboard listing, or a search where no dashboard could be resolved or read, returns the standard
+  error dict. A partial failure still returns the matches found.
+- **`Dashboard.find_widgets_by_type` can read widgets with admin access again.** It sent
+  `adminAccess=true` to `GET /api/v1/dashboards/{id}/widgets`, which rejects it with HTTP 422, so
+  every dashboard was skipped and the search always came back empty. It now uses
+  `GET /api/dashboards/{id}/widgets?adminAccess=true`.
+- **`Blox.get_blox_widget_style` and `update_blox_widget_style` work with admin access again.** They
+  read the widget from `GET /api/v1/dashboards/{id}/widgets/{widget_id}?adminAccess=true`, which
+  answers HTTP 422, so both always failed. They now read it from
+  `GET /api/dashboards/{id}/widgets/{widget_id}?adminAccess=true`.
+
+### Deprecated
+
+- **`Migration.migrate_groups`, `migrate_all_groups`, `migrate_users`, `migrate_all_users`,
+  `migrate_dashboards`, `migrate_all_dashboards`, `migrate_datamodels`, `migrate_all_datamodels`**
+  emit a `DeprecationWarning` pointing at their `*_v2` replacement. They still work and return
+  exactly what they did before. **The replacements take different parameters and return a
+  different result shape**: see `docs/upgrading.md` before switching. They are removed in the next
+  major release, when the `*_v2` methods take the plain names.
+- **Every `MergeTool` method** emits a `DeprecationWarning` pointing at the `Migration` method that
+  runs the same code, with the same parameters and result (`migrate_groups` →
+  `Migration.migrate_groups_v2`, `migrate_folders` → `Migration.migrate_folders`, …). `MergeTool`
+  is removed in the next major release.
+
+  `MergeTool` results gain two keys: `meta` (per-step counters and `warnings`) on every result, and
+  `error` when a run cannot start. Each `MergeTool` method now runs through a `Migration` built on
+  the same clients, so overriding `_emit` on a `MergeTool` instance no longer receives progress
+  events: pass the `emit` callback instead. Subclasses that override `MergeTool`'s methods or
+  private helpers no longer change what the `migrate_all_*` methods do.
+- **Silencing the warnings.** Test suites that turn warnings into errors (`python -W error`, or
+  `filterwarnings = ["error"]` in pytest) now fail on these calls. Until you switch, filter them:
+  `warnings.filterwarnings("ignore", message=r"use (Migration\.)?migrate_", category=DeprecationWarning)`.
+
+**Downstream generators:**
+
+- Methods deprecated (old → new): `Migration.<name>` → `Migration.<name>_v2` for the eight names
+  above (**different signatures**; do not map calls across automatically). `MergeTool.<name>` →
+  `Migration.<name>_v2` for the same eight, and `MergeTool.<name>` → `Migration.<name>` for the
+  other twelve (identical signatures). Each `MergeTool` method is decorated with `@deprecated`
+  and keeps the exact signature of the `Migration` method it calls.
+- **New `__deprecated__` message form:** `MergeTool`'s markers read `"use Migration.<method>"`,
+  naming the facade that holds the replacement. Until now every marker was `"use <method>"` on the
+  same class. Tooling that resolves the replacement from the message must accept the dotted form.
+- New methods on `Migration`: the twelve and the eight `*_v2` above. Params with `Literal` enums:
+  `action: Literal["skip", "overwrite", "duplicate"]` on every new method. No new TypedDict contracts.
+- `Dashboard.import_dashboards_bulk` gained `republish: bool = False`.
+- Return values gained keys: every `MergeTool` result now carries `meta`, plus `error` when a run
+  cannot start. **Consumers matching exact key sets must widen.** No keys were removed.
 
 ## [2.3.4] — 2026-12-18
 

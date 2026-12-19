@@ -92,7 +92,7 @@ print(dashboard_df)
 
 Add a custom JavaScript script to a dashboard for UI customization.
 
-The `script` argument may be a **raw JavaScript string** (as below) or a **JSON string** acceptable to the Sisense API. Strings that do not start with `{` are automatically wrapped as `{"script": "..."}`. Under Dashboard Co-Authoring the script is written on the shared copy (what viewers see) and on the owner's private copy, then the dashboard is republished. Only the **dashboard owner** can save scripts; a non-owner is refused with the owner named. An administrator can pass **`act_as_owner=True`** to take ownership for the change and hand it back afterwards (`executing_user`, the older email form of the same thing, still works).
+The `script` argument may be a **raw JavaScript string** (as below) or a **JSON string** acceptable to the Sisense API. The script replaces the current one in full. A string that parses as a JSON object is sent as-is; any other string is JavaScript and is wrapped as `{"script": "..."}`, even when it starts with `{`. Under Dashboard Co-Authoring the script is written on the shared copy (what viewers see) and on the owner's private copy, then the dashboard is republished. Only the **dashboard owner** can save scripts; a non-owner is refused with the owner named. An administrator can pass **`act_as_owner=True`** to take ownership for the change and hand it back afterwards (`executing_user`, the older email form of the same thing, still works).
 
 On success this returns `{"success": True, "message": "...", "copies_updated": [...], "published": ...}`; failures return the standard error dict `{"ok": False, "error": "...", "status_code": <int>}`, with `owner` and `co_owners` when the token's user is not the owner.
 
@@ -270,13 +270,17 @@ else:
 
     # Write formatted script to disk
     script_obj.to_file("results/dashboard_script.js")
+
+    # Dict with the raw script
+    # {"title": "...", "url": "/app/main/dashboards/...", "type": None, "script": "..."}
+    print(script_obj.to_dict())
 ```
 
 ---
 
 ## Example 12: Get Widget Script and Save to File
 
-`get_widget_script` uses the same export as Example 10; **`widget_id`** must match a key in the exported dashboard’s **`widgets`** map. The helper strips the standard Sisense widget header comment via regex, beautifies, and appends a widget-specific footer.
+`get_widget_script` uses the same export as Example 10; **`widget_id`** is the widget's `oid`. The helper strips the standard Sisense widget header comment via regex, beautifies, and appends a widget-specific footer.
 
 ```python
 dashboard_id = "67dc928ae72ce30033bc6680"
@@ -445,12 +449,18 @@ api_client.export_to_csv(results, "chart_widgets.csv")
 
 ## Example 22: Import Dashboards in Bulk
 
-Import a previously exported dashboard payload — typically obtained from `export_dashboard` on another environment. Used internally by `MergeTool.migrate_dashboards`; see `mergetool_example.md` for full cross-environment dashboard migration.
+Import a previously exported dashboard payload — typically obtained from `export_dashboard` on another environment. Used internally by `Migration.migrate_dashboards_v2`; see `migration_example.md` for full cross-environment dashboard migration.
 
 ```python
 exported = dashboard.export_dashboard("65d62c9wregfhg0e33bc64e8")
 result = dashboard.import_dashboards_bulk([exported], action="skip")  # Options: "skip", "overwrite", "duplicate"
 print(json.dumps(result, indent=4))
+```
+
+Republish the imported dashboards to the users they are shared with:
+
+```python
+result = dashboard.import_dashboards_bulk([exported], action="overwrite", republish=True)
 ```
 
 ---
@@ -565,6 +575,24 @@ for widget in report["widgets"]:
 
 # A widget using a field the perspective left out is an error straight away, without waiting on the engine:
 #   Revenue by Brand -> error not found in 'commerce_by_country': [Brand.Brand]
+```
+
+## Example 29: Find Every Dashboard and Widget Script
+
+```python
+# Every dashboard the token's user can see; listing="admin" checks every dashboard on the instance.
+found = dashboard.find_scripts()
+# {"results": [{"dashboard_id": "...", "dashboard_title": "Sales Overview", "level": "dashboard",
+#               "widget_id": None, "widget_title": None, "widget_type": None, "line_count": 12},
+#              {"dashboard_id": "...", "dashboard_title": "Sales Overview", "level": "widget",
+#               "widget_id": "...", "widget_title": "Revenue", "widget_type": "indicator", "line_count": 4}],
+#  "errors": [], "dashboards_checked": 6}
+for row in found["results"]:
+    where = "dashboard" if row["level"] == "dashboard" else f"widget {row['widget_title'] or row['widget_id']}"
+    print(f"{row['dashboard_title']}: {where} ({row['line_count']} lines)")
+
+# Only some dashboards, with the script text included
+found = dashboard.find_scripts(["Sales Overview"], include_script=True)
 ```
 
 ## Notes

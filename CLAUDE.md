@@ -91,8 +91,8 @@ Rules that follow from this:
 | `metadata/` | `Metadata` | Datasource metadata: measures, dimensions, queries, datasource list |
 | `encryption/` | `Encryption` | Encrypt/decrypt connection parameters for cross-server datamodel migration |
 | `datamodel/` | `DataModel` | Schema provisioning, builds, connections, datasecurity |
-| `migration/` | `Migration` | Cross-environment migrations (users, groups, dashboards, models) |
-| `mergetool/` | `MergeTool` | Cross-environment custom-code notebook, folder, Blox action, group, user, data model, data security, saved formula, saved filter, and dashboard migration |
+| `migration/` | `Migration` | Cross-environment migrations (users, groups, dashboards, models, custom-code notebooks, folders, Blox actions, data security, saved formulas, saved filters); `*_v2` methods for groups/users/models/dashboards replace the deprecated originals |
+| `mergetool/` | `MergeTool` | **Deprecated** (removed in the next major): every method is `@deprecated("use Migration.<method>")` and calls that `Migration` method with the same signature |
 | `plugins/` | `Plugins` | Plugin listing, enable/disable (single and bulk), state snapshots |
 | `queries/` | `Queries` | JAQL and SQL query execution against datasources/elasticubes |
 | `report_manager/` | `ReportManager` | Scheduled report CRUD and on-demand run (on-demand plugin) |
@@ -120,7 +120,7 @@ Each module (except `sisenseclient.py` and `utils.py`) is a **package directory*
 | `dashboard/` | `core.py` | `get_all_dashboards`, `get_dashboards`, `get_dashboard_by_id`, `get_dashboard_by_name`, `export_dashboard`, `get_dashboard_widgets`, `resolve_dashboard_reference`, `publish_dashboard`, `rename_dashboard`, `move_dashboard_to_folder`, `can_be_owned`, `import_dashboards_bulk`, `get_dashboards_by_datasource` (dashboard- and widget-level matches; optional deep scan), `duplicate_dashboard` (export + import `duplicate`; copy titled `<original>_perspective_stage`), `replace_datasource` (model → perspective swap; owner call, read back, admin retry), `delete_dashboard` (id + exact title required), `validate_dashboard_queries` (run every widget's query, optionally against another datasource), `compare_dashboard_values` (run every widget's query against two datasources and compare the values) |
 | | `shares.py` | `add_dashboard_shares`, `get_dashboard_share`, `get_dashboard_shares_v1`, `change_dashboard_owner` |
 | | `columns.py` | `get_dashboard_columns` |
-| | `scripts.py` | `add_dashboard_script`, `add_widget_script`, `get_dashboard_script`, `get_widget_script` (`SisenseScript` helper class in same file) |
+| | `scripts.py` | `add_dashboard_script`, `add_widget_script`, `get_dashboard_script`, `get_widget_script`, `find_scripts` (every dashboard and widget script, one row each; `results`/`errors`) (`SisenseScript` helper class in same file) |
 | | `widgets.py` | `get_widget_by_id`, `update_widget`, `find_widgets_by_type` |
 | `folder/` | `core.py` | `create_folder`, `update_folder`, `get_folder_id`, `get_folders` (structure param, default `"flat"`), `get_folder_ancestors`, `get_navver`, `get_all_folders` (tree shortcut), `delete_folder` |
 | `git/` | `core.py` | `get_git_projects`, `get_git_project`, `resolve_git_project_reference`, `get_git_project_status`, `unlock_git_project`, `sync_git_project`, `discard_git_project_changes` |
@@ -136,22 +136,24 @@ Each module (except `sisenseclient.py` and `utils.py`) is a **package directory*
 | | `shares.py` | `get_datamodel_shares`, `add_datamodel_shares`, `get_datamodel_permissions_extract`, `get_datamodel_permissions_live`, `update_datamodel_permissions_extract`, `update_datamodel_permissions_live` |
 | | `data.py` | `get_data`, `get_row_count` |
 | | `perspectives.py` | `get_perspectives` (list all, filter by root model, or look up by name/ID), `create_perspective` (names in, `PerspectiveTableSpec` list; kept tables/columns only), `delete_perspective` (refuses the built-in Default), `analyze_perspective_requirements` (read-only summary of what a perspective must keep; `detailed=True` for per-dashboard/column/dependency/issue detail) |
-| `migration/` | `groups.py` | `migrate_groups`, `migrate_all_groups` |
-| | `users.py` | `migrate_users`, `migrate_all_users` |
-| | `dashboards.py` | `migrate_dashboard_shares`, `migrate_dashboards`, `migrate_all_dashboards` |
-| | `datamodels.py` | `migrate_datamodels`, `migrate_all_datamodels` |
-| | `base.py` | `_emit` and internal helpers (private) |
-| `mergetool/` | `base.py` | `_run_concurrently` (private) — shared concurrency scheduler used by the other mergetool mixins |
+| `migration/` | `groups.py` | `migrate_groups`, `migrate_all_groups` (deprecated → `*_v2`) |
+| | `users.py` | `migrate_users`, `migrate_all_users` (deprecated → `*_v2`) |
+| | `dashboards.py` | `migrate_dashboard_shares`, `migrate_dashboards`, `migrate_all_dashboards` (the last two deprecated → `*_v2`) |
+| | `datamodels.py` | `migrate_datamodels`, `migrate_all_datamodels` (deprecated → `*_v2`) |
+| | `base.py` | `_emit`, `_run_concurrently` (shared concurrency scheduler) and internal helpers (private); also used by `MergeTool` |
+| | `groups_v2.py` | `migrate_groups_v2`, `migrate_all_groups_v2` |
+| | `users_v2.py` | `migrate_users_v2`, `migrate_all_users_v2` |
+| | `datamodels_v2.py` | `migrate_datamodels_v2`, `migrate_all_datamodels_v2` |
+| | `dashboards_v2.py` | `migrate_dashboards_v2`, `migrate_all_dashboards_v2` |
 | | `custom_code.py` | `migrate_notebooks`, `migrate_all_notebooks` |
 | | `folder.py` | `migrate_folders`, `migrate_all_folders` |
 | | `blox.py` | `migrate_blox_actions`, `migrate_all_blox_actions` |
-| | `groups.py` | `migrate_groups`, `migrate_all_groups` |
-| | `users.py` | `migrate_users`, `migrate_all_users` |
-| | `datamodels.py` | `migrate_datamodels`, `migrate_all_datamodels` |
 | | `datasecurity.py` | `migrate_datasecurity`, `migrate_all_datasecurity` |
 | | `formulas.py` | `migrate_saved_formulas`, `migrate_all_saved_formulas` |
 | | `filters.py` | `migrate_saved_filters`, `migrate_all_saved_filters` |
-| | `dashboards.py` | `migrate_dashboards`, `migrate_all_dashboards` |
+| `mergetool/` | `base.py` | `MergeToolDelegationMixin._as_migration` (private: a `Migration` on the same clients); `MergeToolConcurrencyMixin`: deprecated alias of `MigrationBaseMixin` |
+| | `custom_code.py`, `folder.py`, `blox.py`, `datasecurity.py`, `formulas.py`, `filters.py` | `@deprecated` methods that call the same-named `Migration` method |
+| | `groups.py`, `users.py`, `datamodels.py`, `dashboards.py` | `@deprecated` methods: `migrate_<x>` / `migrate_all_<x>` call `Migration.migrate_<x>_v2` / `migrate_all_<x>_v2` |
 | `plugins/` | `core.py` | `get_all_plugins`, `get_plugin`, `enable_plugin`, `disable_plugin`, `enable_plugins`, `disable_plugins` |
 | | `snapshots.py` | `save_snapshot`, `restore_snapshot` |
 | `queries/` | `core.py` | `elasticube_run_jaql_query`, `elasticubes_run_jaql_csv` |
@@ -550,7 +552,8 @@ Enum-valued string params always use `Literal[...]` (e.g. `Literal["extract", "l
 Every method rename keeps the old name as a deprecated alias **for one minor version**,
 always decorated with `@typing_extensions.deprecated("use <new_name>")` (PEP 702) so
 `__deprecated__` is introspectable — never docstring-prose-only. Keep a one-line
-deprecation note in the docstring for humans.
+deprecation note in the docstring for humans. When the replacement lives on another facade, name it:
+`"use <Facade>.<new_name>"` (e.g. `"use Migration.migrate_groups_v2"`).
 
 ### Facade registry
 
